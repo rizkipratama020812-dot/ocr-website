@@ -1,121 +1,283 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <title>Rizex OCR Online</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QRPress - Professional Image to QR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --accent: #06b6d4;
+            --bg: #030712;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --text-main: #f9fafb;
+            --text-dim: #9ca3af;
+        }
 
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
 
-  <style>
-    body {
-      font-family: Arial;
-      background: #0d0d0d;
-      color: white;
-      text-align: center;
-      padding: 20px;
-    }
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
 
-    h1 {
-      color: #00ffcc;
-    }
+        /* Animated Background Mesh */
+        body::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.15) 0%, transparent 40%);
+            z-index: -1;
+        }
 
-    .box {
-      background: #1a1a1a;
-      padding: 15px;
-      border-radius: 15px;
-      margin-top: 15px;
-    }
+        .wrapper {
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+            animation: fadeIn 0.8s ease-out;
+        }
 
-    img {
-      max-width: 100%;
-      border-radius: 10px;
-      margin-top: 10px;
-    }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
 
-    textarea {
-      width: 100%;
-      height: 150px;
-      margin-top: 10px;
-      border-radius: 10px;
-      padding: 10px;
-    }
+        header h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            background: linear-gradient(to right, #818cf8, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
-    button {
-      background: #00ffcc;
-      border: none;
-      padding: 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      margin: 5px;
-      font-weight: bold;
-    }
+        header p {
+            color: var(--text-dim);
+            font-size: 0.95rem;
+            margin-top: 10px;
+        }
 
-    button:hover {
-      background: #00ccaa;
-    }
-  </style>
+        .main-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 32px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Upload Zone */
+        .drop-zone {
+            width: 100%;
+            height: 160px;
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.02);
+            margin-bottom: 24px;
+        }
+
+        .drop-zone:hover {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.05);
+            transform: scale(1.01);
+        }
+
+        .drop-zone svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .drop-zone p {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        #fileInput { display: none; }
+
+        /* Action Button */
+        .btn-generate {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), #6366f1);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 18px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Result Section */
+        #result-section {
+            margin-top: 40px;
+            display: none;
+            text-align: center;
+        }
+
+        .qr-container {
+            background: #fff;
+            padding: 16px;
+            border-radius: 24px;
+            display: inline-block;
+            margin-bottom: 24px;
+            box-shadow: 0 0 30px rgba(79, 70, 229, 0.2);
+        }
+
+        #qrImage {
+            display: block;
+            width: 200px;
+            height: 200px;
+        }
+
+        .btn-save {
+            background: transparent;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-main);
+            width: 100%;
+            padding: 14px;
+            border-radius: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-save:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--text-main);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
 </head>
 <body>
 
-<h1>🚀 Rizex OCR Online</h1>
+    <div class="wrapper">
+        <header>
+            <h1>QR<span>Press</span></h1>
+            <p>Konversi foto menjadi kode QR premium secara instan.</p>
+        </header>
 
-<div class="box">
-  <input type="file" id="imageInput" accept="image/*">
-  <br>
-  <img id="preview">
-</div>
+        <div class="main-card">
+            <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <p id="fileLabel">Ketuk untuk pilih foto</p>
+            </div>
 
-<div class="box">
-  <button onclick="convert()">Ubah ke Teks</button>
-  <button onclick="downloadText()">Download Teks</button>
-  <p id="status"></p>
-</div>
+            <input type="file" id="fileInput" accept="image/*" onchange="updateUI(this)">
 
-<div class="box">
-  <textarea id="result" placeholder="Hasil teks muncul di sini..."></textarea>
-</div>
+            <button onclick="processUpload()" class="btn-generate" id="btnAction">Buat QR Sekarang</button>
 
-<script>
-const input = document.getElementById("imageInput");
-const preview = document.getElementById("preview");
+            <div id="result-section">
+                <div class="qr-container">
+                    <img src="" id="qrImage" alt="Generated QR Code">
+                </div>
+                <button class="btn-save" onclick="downloadQR()">Simpan ke Galeri</button>
+            </div>
+        </div>
+    </div>
 
-input.addEventListener("change", () => {
-  const file = input.files[0];
-  if (file) {
-    preview.src = URL.createObjectURL(file);
-  }
-});
+    <script>
+        const IMGBB_KEY = "c339fba626b34f028c9ac01e3cee3acd";
 
-function convert() {
-  const file = input.files[0];
-  if (!file) {
-    alert("Upload gambar dulu!");
-    return;
-  }
+        function updateUI(input) {
+            const label = document.getElementById('fileLabel');
+            if(input.files[0]) {
+                label.textContent = "File: " + input.files[0].name;
+                label.style.color = "#818cf8";
+            }
+        }
 
-  document.getElementById("status").innerText = "⏳ Processing...";
+        async function processUpload() {
+            const input = document.getElementById('fileInput');
+            const btn = document.getElementById('btnAction');
+            const result = document.getElementById('result-section');
+            const qrImg = document.getElementById('qrImage');
 
-  Tesseract.recognize(file, "eng", {
-    logger: m => {
-      document.getElementById("status").innerText = m.status;
-    }
-  }).then(({ data: { text } }) => {
-    document.getElementById("result").value = text;
-    document.getElementById("status").innerText = "✅ Selesai!";
-  });
-}
+            if(!input.files[0]) return alert("Silakan pilih file dulu!");
+            if(IMGBB_KEY === "MASUKKAN_API_KEY_IMGBB_DISINI") return alert("API Key belum diisi!");
 
-function downloadText() {
-  const text = document.getElementById("result").value;
-  const blob = new Blob([text], { type: "text/plain" });
-  const a = document.createElement("a");
+            btn.disabled = true;
+            btn.textContent = "Sedang Mengunggah...";
 
-  a.href = URL.createObjectURL(blob);
-  a.download = "hasil-ocr.txt";
-  a.click();
-}
-</script>
+            const formData = new FormData();
+            formData.append("image", input.files[0]);
 
+            try {
+                // Upload to ImgBB
+                const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    const url = data.data.url;
+                    // Generate QR
+                    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}`;
+                    
+                    qrImg.onload = () => {
+                        result.style.display = "block";
+                        btn.textContent = "Selesai!";
+                        btn.disabled = false;
+                        result.scrollIntoView({ behavior: 'smooth' });
+                    };
+                    qrImg.src = qrUrl;
+                }
+            } catch (err) {
+                alert("Gagal mengunggah. Periksa koneksi/API Key.");
+                btn.disabled = false;
+                btn.textContent = "Buat QR Sekarang";
+            }
+        }
+
+        function downloadQR() {
+            const img = document.getElementById('qrImage');
+            const link = document.createElement('a');
+            link.href = img.src;
+            link.download = 'QR_Rizki_Press.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
 </body>
 </html>
